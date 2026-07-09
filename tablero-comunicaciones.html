@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero de Comunicaciones</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --negro:#000000; --blanco:#FFFFFF; --gris:#E8E8E8;
+    --verde:#566b33; --naranja:#e48120; --azul:#2d506e;
+    --cafe:#4b3a2d; --vino:#7e004a;
+    --lila:#7e004a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Calibri','Segoe UI',sans-serif;
+    background:var(--gris); color:var(--negro);
+    line-height:1.45; padding-bottom:60px;
+  }
+  h1,h2,h3,h4,.title{font-family:Arial,Helvetica,sans-serif;font-weight:bold;}
+
+  /* HEADER */
+  header{
+    background:var(--negro); color:var(--blanco);
+    padding:18px 26px; display:flex; align-items:center; gap:18px;
+    border-bottom-left-radius:20px; border-bottom-right-radius:20px;
+  }
+  header .brand-dot{width:20px;height:20px;border-radius:6px;background:var(--naranja);}
+  header h1{font-size:22px;letter-spacing:.3px;}
+  header .sub{font-size:12.5px;color:var(--gris);margin-top:2px;font-family:'Calibri','Segoe UI',sans-serif;font-weight:normal;}
+
+  /* TABS */
+  nav.tabs{
+    display:flex; gap:10px; padding:16px 26px 6px; flex-wrap:wrap;
+  }
+  nav.tabs button{
+    font-family:Arial,sans-serif; font-weight:bold; font-size:14.5px;
+    border:none; cursor:pointer; padding:11px 22px; border-radius:20px;
+    background:var(--blanco); color:var(--negro); transition:.15s;
+  }
+  nav.tabs button.active{background:var(--verde); color:var(--blanco);}
+  nav.tabs button:hover:not(.active){background:#d8d8d8;}
+
+  /* PROGRESS BAR ROW (solo checklist) */
+  #progressRow{
+    display:flex; gap:16px; padding:6px 26px 4px; flex-wrap:wrap;
+  }
+  .progress-card{
+    background:var(--blanco); border-radius:20px; padding:14px 20px;
+    flex:1; min-width:220px; display:flex; align-items:center; gap:16px;
+  }
+  .progress-card .ring{position:relative;width:56px;height:56px;flex-shrink:0;}
+  .progress-card .ring svg{transform:rotate(-90deg);}
+  .progress-card .ring .num{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:Arial;font-weight:bold;font-size:14px;
+  }
+  .progress-card .lbl b{font-family:Arial;font-size:15px;}
+  .progress-card .lbl span{font-size:12.5px;color:#555;}
+
+  /* PANELS */
+  main{padding:14px 26px 40px;}
+  .tabpanel{display:none;}
+  .tabpanel.active{display:block;}
+
+  /* SUB PILLS */
+  .subnav{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+  .subtab{
+    font-family:Arial;font-weight:bold;font-size:13px;cursor:pointer;border:none;
+    padding:8px 18px;border-radius:20px;background:var(--blanco);color:var(--negro);
+  }
+  .subtab.active{background:var(--naranja);color:var(--blanco);}
+  .subpanel{display:none;}
+  .subpanel.active{display:block;}
+
+  .card{background:var(--blanco);border-radius:20px;padding:20px;margin-bottom:18px;}
+  .card h2{font-size:18px;margin-bottom:4px;}
+  .card .card-sub{font-size:12.5px;color:#666;margin-bottom:14px;}
+
+  /* CHECKLIST ITEMS */
+  .cl-banner{
+    border-radius:10px;padding:11px 16px;margin-bottom:14px;font-size:13.5px;
+    background:var(--gris);color:#333;font-family:Arial;font-weight:bold;
+  }
+  .cl-banner.done{background:var(--verde);color:var(--blanco);}
+  .cl-bar-wrap{height:10px;background:var(--gris);border-radius:10px;overflow:hidden;margin-bottom:16px;}
+  .cl-bar{height:100%;background:var(--verde);width:0%;transition:.3s;border-radius:10px;}
+  .cl-item{
+    display:flex;gap:14px;padding:12px 4px;border-bottom:1px solid var(--gris);
+    cursor:pointer;align-items:flex-start;
+  }
+  .cl-item:last-child{border-bottom:none;}
+  .cl-box{
+    width:26px;height:26px;border-radius:8px;border:2px solid var(--verde);
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    font-weight:bold;color:var(--blanco);font-size:16px;margin-top:1px;
+  }
+  .cl-item.checked .cl-box{background:var(--verde);}
+  .cl-item.checked .cl-txt b, .cl-item.checked .cl-txt small{text-decoration:line-through;color:#999;}
+  .cl-txt b{font-family:Arial;font-size:14.5px;display:block;}
+  .cl-txt small{font-size:12.5px;color:#666;}
+  .cl-txt .ref{color:var(--azul);font-weight:bold;}
+
+  /* BUTTONS */
+  .btn{
+    font-family:Arial;font-weight:bold;font-size:13px;cursor:pointer;border:none;
+    padding:9px 16px;border-radius:20px;background:var(--verde);color:var(--blanco);
+  }
+  .btn.ghost{background:var(--gris);color:var(--negro);}
+  .btn.orange{background:var(--naranja);}
+  .btn.small{padding:5px 11px;font-size:12px;border-radius:10px;}
+  .btn.danger{background:var(--vino);}
+  .btn.blue{background:var(--azul);}
+
+  /* KPIs */
+  .kpi-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px;}
+  .kpi{
+    background:var(--blanco);border-radius:20px;padding:16px 20px;flex:1;min-width:150px;
+    border-left:8px solid var(--verde);
+  }
+  .kpi .n{font-family:Arial;font-weight:bold;font-size:30px;line-height:1;}
+  .kpi .l{font-size:12.5px;color:#555;margin-top:5px;}
+  .kpi.amber{border-color:var(--naranja);}
+  .kpi.red{border-color:var(--vino);}
+  .kpi.blue{border-color:var(--azul);}
+
+  /* FILTERS */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+  .filters select,.filters input{
+    font-family:'Calibri','Segoe UI',sans-serif;font-size:13px;padding:8px 11px;
+    border:1px solid #cfcfcf;border-radius:10px;background:var(--blanco);
+  }
+
+  /* TABLE */
+  .tbl-wrap{overflow-x:auto;}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:900px;}
+  th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--gris);vertical-align:top;}
+  th{font-family:Arial;font-weight:bold;background:var(--gris);cursor:pointer;user-select:none;white-space:nowrap;}
+  th.sortable:hover{background:#dcdcdc;}
+  td .risk-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-family:Arial;font-weight:bold;color:var(--blanco);}
+  .dl-red{color:var(--vino);font-weight:bold;}
+  .dl-amber{color:var(--naranja);font-weight:bold;}
+
+  /* CHARTS GRID */
+  .chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;}
+  .chart-box{background:var(--blanco);border-radius:20px;padding:16px 18px;}
+  .chart-box h3{font-size:14.5px;margin-bottom:10px;}
+  .chart-box .cwrap{position:relative;height:230px;}
+
+  /* MODAL */
+  .modal-bg{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;
+    align-items:flex-start;justify-content:center;overflow-y:auto;padding:34px 14px;
+  }
+  .modal-bg.open{display:flex;}
+  .modal{
+    background:var(--blanco);border-radius:20px;padding:24px;width:100%;max-width:640px;
+  }
+  .modal h3{font-size:19px;margin-bottom:16px;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .fld{display:flex;flex-direction:column;gap:4px;}
+  .fld.full{grid-column:1/-1;}
+  .fld label{font-size:12px;font-family:Arial;font-weight:bold;color:#444;}
+  .fld input,.fld select,.fld textarea{
+    font-family:'Calibri','Segoe UI',sans-serif;font-size:13.5px;padding:8px 10px;
+    border:1px solid #cfcfcf;border-radius:10px;background:var(--blanco);width:100%;
+  }
+  .fld textarea{resize:vertical;min-height:56px;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
+  .req{color:var(--vino);}
+
+  /* CALENDAR */
+  .cal-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+  .cal-head h2{font-size:20px;min-width:190px;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+  .cal-dow{font-family:Arial;font-weight:bold;font-size:12px;text-align:center;padding:6px 0;color:#555;}
+  .cal-cell{
+    background:var(--blanco);border-radius:10px;min-height:96px;padding:6px 7px;
+    font-size:11px;overflow:hidden;cursor:pointer;border:2px solid transparent;
+  }
+  .cal-cell.blank{background:transparent;cursor:default;}
+  .cal-cell.today{border-color:var(--naranja);}
+  .cal-cell .dnum{font-family:Arial;font-weight:bold;font-size:12.5px;margin-bottom:3px;}
+  .cal-ev{
+    border-radius:6px;padding:1px 5px;margin-bottom:2px;color:var(--blanco);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;
+  }
+  .cal-more{font-size:10px;color:#777;font-weight:bold;}
+  .cal-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12px;align-items:center;}
+  .cal-legend .lg{display:flex;align-items:center;gap:6px;}
+  .cal-legend .sw{width:13px;height:13px;border-radius:4px;}
+
+  /* PIECES / CAMPAIGNS */
+  .camp{border:1px solid var(--gris);border-radius:10px;padding:14px;margin-bottom:12px;}
+  .camp .camp-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;}
+  .camp .camp-name{font-family:Arial;font-weight:bold;font-size:15.5px;}
+  .camp .camp-meta{font-size:12px;color:#666;margin-top:2px;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .chip{font-size:11px;font-family:Arial;font-weight:bold;color:var(--blanco);padding:3px 9px;border-radius:20px;}
+  .minibar-wrap{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;}
+  .minibar{height:8px;border-radius:10px;background:var(--gris);flex:1;overflow:hidden;max-width:180px;}
+  .minibar>i{display:block;height:100%;border-radius:10px;}
+  .piece-row{display:flex;justify-content:space-between;gap:10px;padding:8px 6px;border-bottom:1px solid var(--gris);font-size:12.5px;flex-wrap:wrap;}
+  .piece-row:last-child{border-bottom:none;}
+  .piece-row .pinfo b{font-family:Arial;}
+  .empty{color:#888;font-size:13px;padding:14px 4px;font-style:italic;}
+  .helper-msg{background:var(--gris);border-radius:10px;padding:14px;color:#555;font-size:13px;text-align:center;}
+  .var-up{color:var(--verde);font-weight:bold;}
+  .var-down{color:var(--vino);font-weight:bold;}
+  .asym{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;}
+  @media(max-width:760px){.form-grid{grid-template-columns:1fr;}.asym{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand-dot"></div>
+  <div>
+    <h1>Tablero de Comunicaciones</h1>
+    <div class="sub">Comunicación Interna · Perú · Colombia · Ecuador — gestión unificada</div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="showTab('checklist',this)">Checklist</button>
+  <button onclick="showTab('proyectos',this)">Proyectos</button>
+  <button onclick="showTab('calendario',this)">Calendario</button>
+  <button onclick="showTab('metricas',this)">Métricas</button>
+</nav>
+
+<!-- Barra de progreso: SOLO checklist -->
+<div id="progressRow">
+  <div class="progress-card">
+    <div class="ring">
+      <svg width="56" height="56"><circle cx="28" cy="28" r="24" stroke="#E8E8E8" stroke-width="7" fill="none"/><circle id="ringDay" cx="28" cy="28" r="24" stroke="#566b33" stroke-width="7" fill="none" stroke-dasharray="150.8" stroke-dashoffset="150.8" stroke-linecap="round"/></svg>
+      <div class="num" id="ringDayNum">0%</div>
+    </div>
+    <div class="lbl"><b>Progreso del día</b><br><span id="dayCount">0 de 6 tareas</span></div>
+  </div>
+  <div class="progress-card">
+    <div class="ring">
+      <svg width="56" height="56"><circle cx="28" cy="28" r="24" stroke="#E8E8E8" stroke-width="7" fill="none"/><circle id="ringWeek" cx="28" cy="28" r="24" stroke="#e48120" stroke-width="7" fill="none" stroke-dasharray="150.8" stroke-dashoffset="150.8" stroke-linecap="round"/></svg>
+      <div class="num" id="ringWeekNum">0%</div>
+    </div>
+    <div class="lbl"><b>Progreso de la semana</b><br><span id="weekCount">0 de 7 tareas</span></div>
+  </div>
+</div>
+
+<main>
+
+<!-- ============ PESTAÑA 1: CHECKLIST ============ -->
+<section class="tabpanel active" id="tab-checklist">
+  <div class="subnav" id="clSubnav">
+    <button class="subtab active" onclick="clSub('diario',this)">Diario</button>
+    <button class="subtab" onclick="clSub('semanal',this)">Semanal</button>
+  </div>
+
+  <div class="subpanel active" id="cl-diario">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div><h2>Rutina diaria del ejecutor</h2><div class="card-sub">Se reinicia sola cada día · <span id="dailyDateLbl"></span></div></div>
+        <button class="btn ghost small" onclick="resetList('daily')">↻ Reiniciar día</button>
+      </div>
+      <div class="cl-banner" id="dailyBanner">Empieza tu barrido del día.</div>
+      <div class="cl-bar-wrap"><div class="cl-bar" id="dailyBar"></div></div>
+      <div id="dailyItems"></div>
+    </div>
+  </div>
+
+  <div class="subpanel" id="cl-semanal">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div><h2>Rutina semanal del ejecutor</h2><div class="card-sub">Se reinicia sola cada lunes · semana del <span id="weeklyDateLbl"></span></div></div>
+        <button class="btn ghost small" onclick="resetList('weekly')">↻ Reiniciar semana</button>
+      </div>
+      <div class="cl-banner" id="weeklyBanner">Organiza la semana.</div>
+      <div class="cl-bar-wrap"><div class="cl-bar" id="weeklyBar"></div></div>
+      <div id="weeklyItems"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PESTAÑA 2: PROYECTOS ============ -->
+<section class="tabpanel" id="tab-proyectos">
+  <div class="subnav" id="prSubnav">
+    <button class="subtab active" onclick="prSub('cartera',this)">Cartera</button>
+    <button class="subtab" onclick="prSub('dashboard',this)">Dashboard</button>
+  </div>
+
+  <!-- CARTERA -->
+  <div class="subpanel active" id="pr-cartera">
+    <div class="kpi-row">
+      <div class="kpi"><div class="n" id="kpiActivos">0</div><div class="l">Proyectos activos</div></div>
+      <div class="kpi amber"><div class="n" id="kpiSemana">0</div><div class="l">Vencen esta semana</div></div>
+      <div class="kpi amber"><div class="n" id="kpiMedio">0</div><div class="l">Riesgo medio (ámbar)</div></div>
+      <div class="kpi red"><div class="n" id="kpiAlto">0</div><div class="l">Riesgo alto (rojo)</div></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <h2>Cartera de proyectos</h2>
+        <button class="btn orange" onclick="openProjectModal()">+ Nuevo proyecto</button>
+      </div>
+      <div class="filters">
+        <input id="fltBusca" placeholder="Buscar…" oninput="renderCartera()">
+        <select id="fltPais" onchange="renderCartera()"><option value="">Todos los países</option><option>Perú</option><option>Colombia</option><option>Ecuador</option></select>
+        <select id="fltEstado" onchange="renderCartera()"><option value="">Todos los estados</option><option>Por iniciar</option><option>En curso</option><option>En revisión</option><option>Bloqueado</option><option>Cerrado</option></select>
+        <select id="fltRiesgo" onchange="renderCartera()"><option value="">Todo riesgo</option><option value="verde">Verde</option><option value="ambar">Ámbar</option><option value="rojo">Rojo</option></select>
+        <select id="fltTipo" onchange="renderCartera()"><option value="">Todos los tipos</option><option>Campaña / contenidos</option><option>Voceros y eventos</option><option>Encargo de Brasil</option><option>Foro de comunicación interna</option><option>Solicitud de área</option><option>Otro</option></select>
+        <select id="fltMesCartera" onchange="renderCartera()"><option value="">Todos los meses</option></select>
+      </div>
+      <div class="tbl-wrap">
+        <table id="projTable">
+          <thead><tr>
+            <th class="sortable" onclick="sortProjects('nombre',this)">Proyecto</th>
+            <th class="sortable" onclick="sortProjects('cliente',this)">Cliente</th>
+            <th class="sortable" onclick="sortProjects('pais',this)">País</th>
+            <th class="sortable" onclick="sortProjects('ingreso',this)">Ingreso</th>
+            <th class="sortable" onclick="sortProjects('deadline',this)">Deadline</th>
+            <th class="sortable" onclick="sortProjects('lanzamiento',this)">Lanzamiento</th>
+            <th class="sortable" onclick="sortProjects('estado',this)">Estado</th>
+            <th class="sortable" onclick="sortProjects('riesgo',this)">Riesgo</th>
+            <th class="sortable" onclick="sortProjects('tipo',this)">Tipo</th>
+            <th>Responsable</th>
+            <th>Acciones</th>
+          </tr></thead>
+          <tbody id="projTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="subpanel" id="pr-dashboard">
+    <div class="filters">
+      <label style="font-family:Arial;font-weight:bold;font-size:13px;">Filtrar por mes de ingreso:</label>
+      <select id="dashMesFilter" onchange="renderDashboard()"><option value="">Toda la cartera</option></select>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="n" id="dashTotal">0</div><div class="l">Proyectos totales</div></div>
+      <div class="kpi blue"><div class="n" id="dashActivos">0</div><div class="l">Activos</div></div>
+      <div class="kpi"><div class="n" id="dashCerrados">0</div><div class="l">Cerrados</div></div>
+      <div class="kpi amber"><div class="n" id="dashIngresados">0</div><div class="l" id="dashIngresadosLbl">Ingresados (total)</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box"><h3>Proyectos por mes (ingreso)</h3><div class="cwrap"><canvas id="chMes"></canvas></div></div>
+      <div class="chart-box"><h3>Top clientes</h3><div class="cwrap"><canvas id="chCli"></canvas></div></div>
+      <div class="chart-box"><h3>Por país</h3><div class="cwrap"><canvas id="chPais"></canvas></div></div>
+      <div class="chart-box"><h3>Por estado</h3><div class="cwrap"><canvas id="chEstado"></canvas></div></div>
+      <div class="chart-box"><h3>Carga por responsable (activos)</h3><div class="cwrap"><canvas id="chResp"></canvas></div></div>
+      <div class="chart-box"><h3>Mix de riesgo (activos)</h3><div class="cwrap"><canvas id="chRiesgo"></canvas></div></div>
+      <div class="chart-box"><h3>Por tipo</h3><div class="cwrap"><canvas id="chTipo"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PESTAÑA 3: CALENDARIO ============ -->
+<section class="tabpanel" id="tab-calendario">
+  <div class="card">
+    <div class="cal-head">
+      <button class="btn ghost small" onclick="calNav(-1)">‹</button>
+      <h2 id="calTitle"></h2>
+      <button class="btn ghost small" onclick="calNav(1)">›</button>
+      <button class="btn small orange" onclick="calToday()">Hoy</button>
+    </div>
+    <div class="cal-grid" id="calDow"></div>
+    <div class="cal-grid" id="calGrid" style="margin-top:6px;"></div>
+    <div class="cal-legend">
+      <div class="lg"><span class="sw" style="background:var(--verde)"></span>Proyecto · riesgo verde</div>
+      <div class="lg"><span class="sw" style="background:var(--naranja)"></span>Proyecto · riesgo ámbar</div>
+      <div class="lg"><span class="sw" style="background:var(--vino)"></span>Proyecto · riesgo rojo</div>
+      <div class="lg"><span class="sw" style="background:var(--lila)"></span>Pieza de campaña</div>
+    </div>
+    <div id="calDetail" style="margin-top:18px;"></div>
+  </div>
+</section>
+
+<!-- ============ PESTAÑA 4: MÉTRICAS ============ -->
+<section class="tabpanel" id="tab-metricas">
+  <div class="subnav" id="mtSubnav">
+    <button class="subtab active" onclick="mtSub('resumen',this)">Resumen</button>
+    <button class="subtab" onclick="mtSub('campanas',this)">Campañas y piezas</button>
+    <button class="subtab" onclick="mtSub('clima',this)">Clima</button>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="subpanel active" id="mt-resumen">
+    <div class="filters">
+      <label style="font-family:Arial;font-weight:bold;font-size:13px;">País:</label>
+      <select id="resPais" onchange="renderResumen()"><option value="">Todos</option><option>Regional</option><option>Perú</option><option>Colombia</option><option>Ecuador</option></select>
+    </div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="n" id="resAlcance">0%</div><div class="l">Alcance promedio <span id="resAlcanceVar"></span></div></div>
+      <div class="kpi amber"><div class="n" id="resEng">0%</div><div class="l">Engagement promedio <span id="resEngVar"></span></div></div>
+      <div class="kpi blue"><div class="n" id="resPiezas">0</div><div class="l">Piezas último mes <span id="resPiezasVar"></span></div></div>
+      <div class="kpi red"><div class="n" id="resClima">—</div><div class="l">Clima / eNPS <span id="resClimaVar"></span></div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box"><h3>Tendencia mensual: alcance y engagement</h3><div class="cwrap"><canvas id="chTend"></canvas></div></div>
+      <div class="chart-box"><h3>Engagement por canal</h3><div class="cwrap"><canvas id="chCanal"></canvas></div></div>
+      <div class="chart-box"><h3>Comparativo por país (último mes)</h3><div class="cwrap"><canvas id="chPaisMet"></canvas></div></div>
+      <div class="chart-box"><h3>Resultado de campañas (encuestas post)</h3><div class="cwrap"><canvas id="chResultado"></canvas></div><div id="resultadoHelper"></div></div>
+    </div>
+  </div>
+
+  <!-- CAMPAÑAS Y PIEZAS -->
+  <div class="subpanel" id="mt-campanas">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px;">
+        <div><h2>Campañas y piezas</h2><div class="card-sub">Ranking por engagement promedio. Las piezas pueden ir sueltas (sin campaña).</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn blue" onclick="openCampaignModal()">+ Nueva campaña</button>
+          <button class="btn orange" onclick="openPieceModal()">+ Nueva pieza</button>
+        </div>
+      </div>
+      <div id="campList"></div>
+    </div>
+  </div>
+
+  <!-- CLIMA -->
+  <div class="subpanel" id="mt-clima">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px;">
+        <div><h2>Clima organizacional · eNPS</h2><div class="card-sub">Pulso de ambiente por periodo y país (no atribuible a una pieza). Escala −100 a 100.</div></div>
+        <button class="btn blue" onclick="openClimateModal()">+ Registrar eNPS</button>
+      </div>
+      <div class="tbl-wrap">
+        <table><thead><tr><th>Periodo</th><th>País</th><th>eNPS</th><th>Nota</th><th></th></tr></thead><tbody id="climaTbody"></tbody></table>
+      </div>
+    </div>
+    <div class="chart-box"><h3>Tendencia de eNPS</h3><div class="cwrap"><canvas id="chClima"></canvas></div></div>
+  </div>
+</section>
+
+</main>
+
+<!-- ===== MODAL PROYECTO ===== -->
+<div class="modal-bg" id="projectModal">
+  <div class="modal">
+    <h3 id="projectModalTitle">Nuevo proyecto</h3>
+    <input type="hidden" id="pmId">
+    <div class="form-grid">
+      <div class="fld"><label>Nombre <span class="req">*</span></label><input id="pmNombre"></div>
+      <div class="fld"><label>Cliente <span class="req">*</span></label><input id="pmCliente"></div>
+      <div class="fld"><label>País</label><select id="pmPais"><option>Perú</option><option>Colombia</option><option>Ecuador</option></select></div>
+      <div class="fld"><label>Responsable</label><input id="pmResp"></div>
+      <div class="fld"><label>Fecha de ingreso <small>(vacío = hoy)</small></label><input type="date" id="pmIngreso"></div>
+      <div class="fld"><label>Deadline (entrega final)</label><input type="date" id="pmDeadline"></div>
+      <div class="fld"><label>Fecha de lanzamiento <small>(→ calendario)</small></label><input type="date" id="pmLanz"></div>
+      <div class="fld"><label>Estado</label><select id="pmEstado"><option>Por iniciar</option><option>En curso</option><option>En revisión</option><option>Bloqueado</option><option>Cerrado</option></select></div>
+      <div class="fld"><label>Riesgo</label><select id="pmRiesgo"><option value="verde">Verde</option><option value="ambar">Ámbar</option><option value="rojo">Rojo</option></select></div>
+      <div class="fld"><label>Tipo</label><select id="pmTipo"><option>Campaña / contenidos</option><option>Voceros y eventos</option><option>Encargo de Brasil</option><option>Foro de comunicación interna</option><option>Solicitud de área</option><option>Otro</option></select></div>
+      <div class="fld full"><label>Notas</label><textarea id="pmNotas"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('projectModal')">Cancelar</button>
+      <button class="btn" onclick="saveProject()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL CAMPAÑA ===== -->
+<div class="modal-bg" id="campaignModal">
+  <div class="modal">
+    <h3 id="campaignModalTitle">Nueva campaña</h3>
+    <input type="hidden" id="cmId">
+    <div class="form-grid">
+      <div class="fld full"><label>Traer de Proyectos</label><select id="cmFromProj" onchange="applyProjToCampaign()"><option value="">— Escribir manualmente —</option></select></div>
+      <div class="fld"><label>Nombre <span class="req">*</span></label><input id="cmNombre"></div>
+      <div class="fld"><label>País</label><select id="cmPais"><option>Regional</option><option>Perú</option><option>Colombia</option><option>Ecuador</option></select></div>
+      <div class="fld full"><label>Objetivo (opcional)</label><textarea id="cmObjetivo"></textarea></div>
+      <div class="fld full"><label style="color:var(--vino)">Métricas de resultado (encuesta post-campaña · opcionales)</label></div>
+      <div class="fld"><label>Satisfacción (1–10)</label><input type="number" min="1" max="10" step="0.1" id="cmSat"></div>
+      <div class="fld"><label>Comprensión (%)</label><input type="number" min="0" max="100" id="cmComp"></div>
+      <div class="fld"><label>Cumplimiento de objetivo (%)</label><input type="number" min="0" max="100" id="cmCump"></div>
+      <div class="fld"><label>Participación / adopción (%)</label><input type="number" min="0" max="100" id="cmPart"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('campaignModal')">Cancelar</button>
+      <button class="btn" onclick="saveCampaign()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL PIEZA ===== -->
+<div class="modal-bg" id="pieceModal">
+  <div class="modal">
+    <h3 id="pieceModalTitle">Nueva pieza</h3>
+    <input type="hidden" id="piId">
+    <div class="form-grid">
+      <div class="fld full"><label>Traer de Proyectos</label><select id="piFromProj" onchange="applyProjToPiece()"><option value="">— Escribir manualmente —</option></select></div>
+      <div class="fld"><label>Campaña</label><select id="piCamp"><option value="">Sin campaña (pieza suelta)</option></select></div>
+      <div class="fld"><label>Nombre <span class="req">*</span></label><input id="piNombre"></div>
+      <div class="fld"><label>Canal</label><select id="piCanal"><option>Correo</option><option>Intranet</option><option>Pantallas</option><option>WhatsApp</option><option>App</option><option>Red social interna</option></select></div>
+      <div class="fld"><label>País</label><select id="piPais"><option>Regional</option><option>Perú</option><option>Colombia</option><option>Ecuador</option></select></div>
+      <div class="fld"><label>Fecha</label><input type="date" id="piFecha"></div>
+      <div class="fld"><label>Público objetivo <span class="req">*</span></label><input type="number" min="0" id="piPublico"></div>
+      <div class="fld"><label>Alcance real <span class="req">*</span></label><input type="number" min="0" id="piAlcance"></div>
+      <div class="fld"><label>Interacciones</label><input type="number" min="0" id="piInter"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('pieceModal')">Cancelar</button>
+      <button class="btn" onclick="savePiece()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL CLIMA ===== -->
+<div class="modal-bg" id="climateModal">
+  <div class="modal">
+    <h3>Registrar eNPS</h3>
+    <input type="hidden" id="climId">
+    <div class="form-grid">
+      <div class="fld"><label>Periodo (mes) <span class="req">*</span></label><input type="month" id="climMes"></div>
+      <div class="fld"><label>País</label><select id="climPais"><option>Regional</option><option>Perú</option><option>Colombia</option><option>Ecuador</option></select></div>
+      <div class="fld"><label>eNPS (−100 a 100) <span class="req">*</span></label><input type="number" min="-100" max="100" id="climVal"></div>
+      <div class="fld full"><label>Nota</label><input id="climNota"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" onclick="closeModal('climateModal')">Cancelar</button>
+      <button class="btn" onclick="saveClimate()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   UTILIDADES
+============================================================ */
+function esc(s){
+  if(s===null||s===undefined) return '';
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function uid(){ return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function parseISO(s){ if(!s) return null; const p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function fmtDate(iso){ if(!iso) return '—'; const d=parseISO(iso); return d? d.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric'}):'—'; }
+function fmtLong(d){ return d.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
+function mondayISO(date){
+  const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  const day=(d.getDay()+6)%7; // 0=lunes
+  d.setDate(d.getDate()-day);
+  return d.toISOString().slice(0,10);
+}
+function monthKey(iso){ return iso? iso.slice(0,7):''; }
+function monthLabel(mk){
+  if(!mk) return '';
+  const [y,m]=mk.split('-');
+  const nm=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return nm[+m-1]+' '+y;
+}
+
+/* ============================================================
+   PERSISTENCIA (window.storage async, con try/catch)
+============================================================ */
+async function stGet(key){
+  try{
+    if(window.storage&&window.storage.get){
+      const r=await window.storage.get(key);
+      return r&&'value' in r ? r.value : null;
+    }
+  }catch(e){}
+  try{ const v=localStorage.getItem('tc_'+key); return v?JSON.parse(v):null; }catch(e){ return null; }
+}
+async function stSet(key,value){
+  try{
+    if(window.storage&&window.storage.set){ await window.storage.set(key,value); return; }
+  }catch(e){}
+  try{ localStorage.setItem('tc_'+key,JSON.stringify(value)); }catch(e){}
+}
+
+/* ============================================================
+   ESTADO EN MEMORIA
+============================================================ */
+let projects=[], campaigns=[], pieces=[], climate=[];
+let dailyChecks={}, weeklyChecks={};
+const DAILY_KEY='checklist_daily_'+todayISO();
+const WEEKLY_KEY='checklist_weekly_'+mondayISO(new Date());
+
+const DAILY_ITEMS=[
+  {t:'Barrido de coyuntura regional', d:'Perú, Colombia y Ecuador + novedades del equipo global de Brasil. Ver qué puede impactar en comunicación interna.'},
+  {t:'Triage de bandeja y solicitudes de áreas', d:'Revisar correos, priorizar pedidos entrantes y clasificar qué se convierte en <span class="ref">Proyecto</span> o pieza.'},
+  {t:'Redactar / revisar piezas del día', d:'Producir o dar visto bueno a los contenidos que salen hoy por los distintos canales.'},
+  {t:'Revisar deadlines y proyectos en rojo', d:'Entra a <span class="ref">Proyectos</span> y mira qué vence hoy/esta semana y qué está en riesgo alto.'},
+  {t:'Coordinar con agencias, proveedores y voceros', d:'Alinear entregables, aprobaciones y agenda de voceros/eventos.'},
+  {t:'Cierre del día', d:'Actualizar estados en <span class="ref">Proyectos</span> y dejar lista la primera tarea de mañana.'}
+];
+const WEEKLY_ITEMS=[
+  {t:'Reunión con Gente y Cultura / áreas', d:'Recoger necesidades de comunicación de las áreas y del negocio para la semana.'},
+  {t:'Sincronía con equipo global (Brasil)', d:'Revisar encargos y lineamientos regionales; alinear campañas globales bajadas a los tres países.'},
+  {t:'Revisar cartera de proyectos', d:'Entra a <span class="ref">Proyectos</span> y mira qué vence esta semana y qué reprogramar.'},
+  {t:'Registrar métricas de las piezas de la semana', d:'Carga alcance e interacciones en <span class="ref">Métricas</span> para las piezas publicadas.'},
+  {t:'Leer dashboard y ajustar', d:'Entra a <span class="ref">Proyectos › Dashboard</span> y a <span class="ref">Métricas › Resumen</span> para decidir ajustes.'},
+  {t:'Planificar contenidos y foros', d:'Definir agenda de contenidos y foros de comunicación interna de la próxima semana.'},
+  {t:'Seguimiento de presupuesto y proveedores', d:'Controlar gasto, órdenes y estado de proveedores del mes.'}
+];
+
+/* ============================================================
+   NAV PRINCIPAL
+============================================================ */
+function showTab(name,btn){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('progressRow').style.display = (name==='checklist')?'flex':'none';
+  if(name==='proyectos'){ renderCartera(); }
+  if(name==='calendario'){ renderCalendar(); }
+  if(name==='metricas'){ renderMetricas(); }
+}
+
+/* SUB-NAV: acotado SIEMPRE al panel contenedor (nunca global) */
+function subSwitch(containerId, panelPrefix, key, btn){
+  const cont=document.getElementById(containerId);
+  cont.querySelectorAll('.subtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const parent=cont.parentElement;
+  parent.querySelectorAll(':scope > .subpanel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(panelPrefix+key).classList.add('active');
+}
+function clSub(key,btn){ subSwitch('clSubnav','cl-',key,btn); }
+function prSub(key,btn){
+  subSwitch('prSubnav','pr-',key,btn);
+  if(key==='dashboard') renderDashboard(); else renderCartera();
+}
+function mtSub(key,btn){
+  subSwitch('mtSubnav','mt-',key,btn);
+  if(key==='resumen') renderResumen();
+  else if(key==='campanas') renderCampanas();
+  else if(key==='clima') renderClima();
+}
+
+/* ============================================================
+   CHECKLIST
+============================================================ */
+function renderChecklist(){
+  document.getElementById('dailyDateLbl').textContent=fmtDate(todayISO());
+  document.getElementById('weeklyDateLbl').textContent=fmtDate(WEEKLY_KEY.replace('checklist_weekly_',''));
+  renderClList('daily');
+  renderClList('weekly');
+}
+function renderClList(kind){
+  const items = kind==='daily'?DAILY_ITEMS:WEEKLY_ITEMS;
+  const checks = kind==='daily'?dailyChecks:weeklyChecks;
+  const cont = document.getElementById(kind==='daily'?'dailyItems':'weeklyItems');
+  cont.innerHTML = items.map((it,i)=>{
+    const on = !!checks[i];
+    return `<div class="cl-item ${on?'checked':''}" onclick="toggleCheck('${kind}',${i})">
+      <div class="cl-box">${on?'✓':''}</div>
+      <div class="cl-txt"><b>${esc(it.t)}</b><small>${it.d}</small></div>
+    </div>`;
+  }).join('');
+  const done = items.filter((_,i)=>checks[i]).length;
+  const pct = Math.round(done/items.length*100);
+  document.getElementById((kind==='daily'?'daily':'weekly')+'Bar').style.width=pct+'%';
+  const banner=document.getElementById((kind==='daily'?'daily':'weekly')+'Banner');
+  if(pct===100){ banner.classList.add('done'); banner.textContent = kind==='daily'?'✓ Día cerrado. Todo el barrido está hecho.':'✓ Semana bajo control. Todo planificado.'; }
+  else { banner.classList.remove('done'); banner.textContent = kind==='daily'?`Barrido del día: ${done}/${items.length} listas.`:`Organización semanal: ${done}/${items.length} listas.`; }
+  updateRings();
+}
+function updateRings(){
+  const dItems=DAILY_ITEMS.length, wItems=WEEKLY_ITEMS.length;
+  const dDone=DAILY_ITEMS.filter((_,i)=>dailyChecks[i]).length;
+  const wDone=WEEKLY_ITEMS.filter((_,i)=>weeklyChecks[i]).length;
+  const dPct=Math.round(dDone/dItems*100), wPct=Math.round(wDone/wItems*100);
+  const C=150.8;
+  document.getElementById('ringDay').style.strokeDashoffset=C*(1-dPct/100);
+  document.getElementById('ringWeek').style.strokeDashoffset=C*(1-wPct/100);
+  document.getElementById('ringDayNum').textContent=dPct+'%';
+  document.getElementById('ringWeekNum').textContent=wPct+'%';
+  document.getElementById('dayCount').textContent=`${dDone} de ${dItems} tareas`;
+  document.getElementById('weekCount').textContent=`${wDone} de ${wItems} tareas`;
+}
+async function toggleCheck(kind,i){
+  const checks = kind==='daily'?dailyChecks:weeklyChecks;
+  checks[i]=!checks[i];
+  renderClList(kind);
+  await stSet(kind==='daily'?DAILY_KEY:WEEKLY_KEY, checks);
+}
+async function resetList(kind){
+  if(kind==='daily'){ dailyChecks={}; await stSet(DAILY_KEY,dailyChecks); }
+  else { weeklyChecks={}; await stSet(WEEKLY_KEY,weeklyChecks); }
+  renderClList(kind);
+}
+
+/* ============================================================
+   PROYECTOS — datos y migración
+============================================================ */
+async function saveProjects(){ await stSet('projects',projects); }
+function migrateProjects(){
+  let changed=false;
+  projects.forEach(p=>{
+    if(!p.ingreso){ p.ingreso = p.deadline || todayISO(); changed=true; }
+    if(!p.tipo){ p.tipo='Otro'; changed=true; }
+  });
+  if(changed) saveProjects();
+}
+function activeStates(p){ return p.estado!=='Cerrado'; }
+
+/* KPIs y filtros de cartera */
+let projSort={key:'ingreso',dir:-1};
+function getMonthsFromProjects(){
+  const set=new Set();
+  projects.forEach(p=>{ if(p.ingreso) set.add(monthKey(p.ingreso)); });
+  return [...set].sort().reverse();
+}
+function fillMonthFilter(selId, allLabel){
+  const sel=document.getElementById(selId);
+  const cur=sel.value;
+  const months=getMonthsFromProjects();
+  sel.innerHTML=`<option value="">${allLabel}</option>`+months.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join('');
+  if(months.includes(cur)) sel.value=cur;
+}
+function renderCartera(){
+  fillMonthFilter('fltMesCartera','Todos los meses');
+  const q=(document.getElementById('fltBusca').value||'').toLowerCase();
+  const fp=document.getElementById('fltPais').value;
+  const fe=document.getElementById('fltEstado').value;
+  const fr=document.getElementById('fltRiesgo').value;
+  const ft=document.getElementById('fltTipo').value;
+  const fm=document.getElementById('fltMesCartera').value;
+
+  let list=projects.filter(p=>{
+    if(fp&&p.pais!==fp) return false;
+    if(fe&&p.estado!==fe) return false;
+    if(fr&&p.riesgo!==fr) return false;
+    if(ft&&p.tipo!==ft) return false;
+    if(fm&&monthKey(p.ingreso)!==fm) return false;
+    if(q){ const hay=(p.nombre+' '+p.cliente+' '+(p.responsable||'')+' '+(p.notas||'')).toLowerCase(); if(!hay.includes(q)) return false; }
+    return true;
+  });
+  const k=projSort.key,dir=projSort.dir;
+  list.sort((a,b)=>{
+    let va=a[k]||'',vb=b[k]||'';
+    if(k==='ingreso'||k==='deadline'||k==='lanzamiento'){ va=va||''; vb=vb||''; }
+    if(va<vb) return -1*dir; if(va>vb) return 1*dir; return 0;
+  });
+
+  const riskColor={verde:'var(--verde)',ambar:'var(--naranja)',rojo:'var(--vino)'};
+  const riskName={verde:'Verde',ambar:'Ámbar',rojo:'Rojo'};
+  const estBadge={'Por iniciar':'var(--azul)','En curso':'var(--verde)','En revisión':'var(--naranja)','Bloqueado':'var(--vino)','Cerrado':'var(--cafe)'};
+
+  document.getElementById('projTbody').innerHTML = list.length? list.map(p=>{
+    let dlCell='—';
+    if(p.deadline){
+      const diff=Math.round((parseISO(p.deadline)-parseISO(todayISO()))/86400000);
+      let cls='';
+      if(diff<=0) cls='dl-red'; else if(diff<=7) cls='dl-amber';
+      const txt = diff<0?`vencido (${Math.abs(diff)}d)`:(diff===0?'hoy':`${diff}d`);
+      dlCell=`<span class="${cls}">${fmtDate(p.deadline)}<br><small>${txt}</small></span>`;
+    }
+    return `<tr>
+      <td><b>${esc(p.nombre)}</b>${p.notas?`<br><small style="color:#888">${esc(p.notas)}</small>`:''}</td>
+      <td>${esc(p.cliente)}</td>
+      <td>${esc(p.pais)}</td>
+      <td>${fmtDate(p.ingreso)}</td>
+      <td>${dlCell}</td>
+      <td>${fmtDate(p.lanzamiento)}</td>
+      <td><span class="badge" style="background:${estBadge[p.estado]||'#888'}">${esc(p.estado)}</span></td>
+      <td><span class="risk-dot" style="background:${riskColor[p.riesgo]}"></span>${riskName[p.riesgo]||''}</td>
+      <td>${esc(p.tipo)}</td>
+      <td>${esc(p.responsable||'—')}</td>
+      <td style="white-space:nowrap">
+        <button class="btn small ghost" onclick="openProjectModal('${p.id}')">✎</button>
+        <button class="btn small danger" onclick="deleteProject('${p.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="11" class="empty">No hay proyectos que coincidan con los filtros.</td></tr>`;
+
+  // KPIs (sobre toda la cartera, no filtrada)
+  const active=projects.filter(activeStates);
+  document.getElementById('kpiActivos').textContent=active.length;
+  document.getElementById('kpiMedio').textContent=active.filter(p=>p.riesgo==='ambar').length;
+  document.getElementById('kpiAlto').textContent=active.filter(p=>p.riesgo==='rojo').length;
+  const monISO=mondayISO(new Date()), sunday=new Date(parseISO(monISO)); sunday.setDate(sunday.getDate()+6);
+  const sunISO=sunday.toISOString().slice(0,10);
+  document.getElementById('kpiSemana').textContent = active.filter(p=>p.deadline&&p.deadline>=monISO&&p.deadline<=sunISO).length;
+}
+function sortProjects(key,th){
+  if(projSort.key===key) projSort.dir*=-1; else { projSort.key=key; projSort.dir=1; }
+  renderCartera();
+}
+
+/* MODAL PROYECTO */
+function openProjectModal(id){
+  const m=document.getElementById('projectModal');
+  const p = id? projects.find(x=>x.id===id):null;
+  document.getElementById('projectModalTitle').textContent = p?'Editar proyecto':'Nuevo proyecto';
+  document.getElementById('pmId').value = p?p.id:'';
+  document.getElementById('pmNombre').value = p?p.nombre:'';
+  document.getElementById('pmCliente').value = p?p.cliente:'';
+  document.getElementById('pmPais').value = p?p.pais:'Perú';
+  document.getElementById('pmResp').value = p?(p.responsable||''):'';
+  document.getElementById('pmIngreso').value = p?(p.ingreso||''):'';
+  document.getElementById('pmDeadline').value = p?(p.deadline||''):'';
+  document.getElementById('pmLanz').value = p?(p.lanzamiento||''):'';
+  document.getElementById('pmEstado').value = p?p.estado:'Por iniciar';
+  document.getElementById('pmRiesgo').value = p?p.riesgo:'verde';
+  document.getElementById('pmTipo').value = p?(p.tipo||'Otro'):'Campaña / contenidos';
+  document.getElementById('pmNotas').value = p?(p.notas||''):'';
+  m.classList.add('open');
+}
+async function saveProject(){
+  const nombre=document.getElementById('pmNombre').value.trim();
+  const cliente=document.getElementById('pmCliente').value.trim();
+  if(!nombre||!cliente){ alert('Nombre y cliente son obligatorios.'); return; }
+  const id=document.getElementById('pmId').value;
+  let ingreso=document.getElementById('pmIngreso').value;
+  const existing = id? projects.find(x=>x.id===id):null;
+  if(!ingreso){ ingreso = existing&&existing.ingreso ? existing.ingreso : todayISO(); }
+  const data={
+    id: id||uid(),
+    nombre, cliente,
+    pais:document.getElementById('pmPais').value,
+    responsable:document.getElementById('pmResp').value.trim(),
+    ingreso,
+    deadline:document.getElementById('pmDeadline').value,
+    lanzamiento:document.getElementById('pmLanz').value,
+    estado:document.getElementById('pmEstado').value,
+    riesgo:document.getElementById('pmRiesgo').value,
+    tipo:document.getElementById('pmTipo').value,
+    notas:document.getElementById('pmNotas').value.trim()
+  };
+  if(existing){ Object.assign(existing,data); } else { projects.push(data); }
+  await saveProjects();
+  closeModal('projectModal');
+  renderCartera();
+}
+async function deleteProject(id){
+  if(!confirm('¿Borrar este proyecto?')) return;
+  projects=projects.filter(p=>p.id!==id);
+  await saveProjects();
+  renderCartera();
+}
+
+/* ============================================================
+   DASHBOARD PROYECTOS
+============================================================ */
+let dashCharts={};
+function destroyChart(key){ if(dashCharts[key]){ dashCharts[key].destroy(); delete dashCharts[key]; } }
+const PALETTE=['#566b33','#e48120','#2d506e','#4b3a2d','#7e004a','#8a9b6a','#f0a75a','#5c7a9e'];
+
+function renderDashboard(){
+  fillMonthFilter('dashMesFilter','Toda la cartera');
+  const fm=document.getElementById('dashMesFilter').value;
+  const scoped = fm? projects.filter(p=>monthKey(p.ingreso)===fm) : projects;
+
+  // Cifras
+  document.getElementById('dashTotal').textContent=scoped.length;
+  document.getElementById('dashActivos').textContent=scoped.filter(activeStates).length;
+  document.getElementById('dashCerrados').textContent=scoped.filter(p=>p.estado==='Cerrado').length;
+  document.getElementById('dashIngresados').textContent=scoped.length;
+  document.getElementById('dashIngresadosLbl').textContent = fm? ('Ingresados en '+monthLabel(fm)) : 'Ingresados (total)';
+
+  // 1) Proyectos por mes — SIEMPRE todos los meses, no se filtra
+  const months=getMonthsFromProjects().slice().reverse();
+  const monthCounts=months.map(m=>projects.filter(p=>monthKey(p.ingreso)===m).length);
+  destroyChart('mes');
+  dashCharts.mes=new Chart(document.getElementById('chMes'),{type:'bar',
+    data:{labels:months.map(monthLabel),datasets:[{data:monthCounts,backgroundColor:'#566b33'}]},
+    options:baseOpts(false)});
+
+  // 2) Top clientes (horizontal, máx 8) — scoped
+  const cliMap={};
+  scoped.forEach(p=>{ cliMap[p.cliente]=(cliMap[p.cliente]||0)+1; });
+  const cliSorted=Object.entries(cliMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  destroyChart('cli');
+  dashCharts.cli=new Chart(document.getElementById('chCli'),{type:'bar',
+    data:{labels:cliSorted.map(c=>c[0]),datasets:[{data:cliSorted.map(c=>c[1]),backgroundColor:'#e48120'}]},
+    options:baseOpts(false,'y')});
+
+  // 3) Por país (dona)
+  donaChart('pais','chPais',scoped,'pais');
+  // 4) Por estado (dona)
+  donaChart('estado','chEstado',scoped,'estado');
+
+  // 5) Carga por responsable (horizontal, solo activos)
+  const respMap={};
+  scoped.filter(activeStates).forEach(p=>{ const r=p.responsable||'Sin asignar'; respMap[r]=(respMap[r]||0)+1; });
+  const respE=Object.entries(respMap).sort((a,b)=>b[1]-a[1]);
+  destroyChart('resp');
+  dashCharts.resp=new Chart(document.getElementById('chResp'),{type:'bar',
+    data:{labels:respE.map(r=>r[0]),datasets:[{data:respE.map(r=>r[1]),backgroundColor:'#2d506e'}]},
+    options:baseOpts(false,'y')});
+
+  // 6) Mix de riesgo activo (dona)
+  const rMap={verde:0,ambar:0,rojo:0};
+  scoped.filter(activeStates).forEach(p=>{ rMap[p.riesgo]=(rMap[p.riesgo]||0)+1; });
+  destroyChart('riesgo');
+  dashCharts.riesgo=new Chart(document.getElementById('chRiesgo'),{type:'doughnut',
+    data:{labels:['Verde','Ámbar','Rojo'],datasets:[{data:[rMap.verde,rMap.ambar,rMap.rojo],backgroundColor:['#566b33','#e48120','#7e004a']}]},
+    options:baseOpts(true)});
+
+  // 7) Por tipo (barras)
+  const tipoMap={};
+  scoped.forEach(p=>{ const t=p.tipo||'Otro'; tipoMap[t]=(tipoMap[t]||0)+1; });
+  const tipoE=Object.entries(tipoMap);
+  destroyChart('tipo');
+  dashCharts.tipo=new Chart(document.getElementById('chTipo'),{type:'bar',
+    data:{labels:tipoE.map(t=>t[0]),datasets:[{data:tipoE.map(t=>t[1]),backgroundColor:PALETTE}]},
+    options:baseOpts(false)});
+}
+function donaChart(key,canvasId,list,field){
+  const map={};
+  list.forEach(p=>{ const v=p[field]||'—'; map[v]=(map[v]||0)+1; });
+  const e=Object.entries(map);
+  destroyChart(key);
+  dashCharts[key]=new Chart(document.getElementById(canvasId),{type:'doughnut',
+    data:{labels:e.map(x=>x[0]),datasets:[{data:e.map(x=>x[1]),backgroundColor:PALETTE}]},
+    options:baseOpts(true)});
+}
+function baseOpts(legend,indexAxis){
+  const o={responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:legend,position:'bottom',labels:{font:{family:'Calibri, Segoe UI',size:11}}}}};
+  if(indexAxis==='y') o.indexAxis='y';
+  o.scales = legend? {} : {y:{beginAtZero:true,ticks:{precision:0}}};
+  return o;
+}
+
+/* ============================================================
+   CALENDARIO
+============================================================ */
+let calYear, calMonth;
+function calInit(){ const n=new Date(); calYear=n.getFullYear(); calMonth=n.getMonth(); }
+function calNav(delta){ calMonth+=delta; if(calMonth<0){calMonth=11;calYear--;} if(calMonth>11){calMonth=0;calYear++;} renderCalendar(); }
+function calToday(){ calInit(); renderCalendar(); }
+function calEvents(){
+  const ev={}; // iso -> [{color,label,detail}]
+  const riskColor={verde:'#566b33',ambar:'#e48120',rojo:'#7e004a'};
+  projects.forEach(p=>{
+    if(p.lanzamiento){
+      (ev[p.lanzamiento]=ev[p.lanzamiento]||[]).push({
+        color:riskColor[p.riesgo]||'#566b33',
+        label:p.nombre,
+        detail:`Proyecto · ${esc(p.cliente)} · ${esc(p.pais)}`
+      });
+    }
+  });
+  pieces.forEach(pi=>{
+    if(pi.fecha){
+      const camp = pi.campId? (campaigns.find(c=>c.id===pi.campId)||{}).nombre : 'Sin campaña';
+      (ev[pi.fecha]=ev[pi.fecha]||[]).push({
+        color:'#7e004a',
+        label:pi.nombre,
+        detail:`Pieza · ${esc(camp||'Sin campaña')} · ${esc(pi.canal)}`
+      });
+    }
+  });
+  return ev;
+}
+function renderCalendar(){
+  const dowNames=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  document.getElementById('calDow').innerHTML=dowNames.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  const mesNombre=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('calTitle').textContent=mesNombre[calMonth]+' '+calYear;
+
+  const first=new Date(calYear,calMonth,1);
+  const startDow=(first.getDay()+6)%7; // lunes=0
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const ev=calEvents();
+  const todayStr=todayISO();
+  let cells='';
+  for(let i=0;i<startDow;i++) cells+=`<div class="cal-cell blank"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const iso=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayEv=ev[iso]||[];
+    const isToday=iso===todayStr;
+    let evHtml=dayEv.slice(0,3).map(e=>`<div class="cal-ev" style="background:${e.color}">${esc(e.label)}</div>`).join('');
+    if(dayEv.length>3) evHtml+=`<div class="cal-more">+${dayEv.length-3} más</div>`;
+    cells+=`<div class="cal-cell ${isToday?'today':''}" onclick="calDayDetail('${iso}')"><div class="dnum">${d}</div>${evHtml}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML=cells;
+  document.getElementById('calDetail').innerHTML='';
+}
+function calDayDetail(iso){
+  const ev=calEvents()[iso]||[];
+  const cont=document.getElementById('calDetail');
+  if(!ev.length){ cont.innerHTML=`<div class="empty">Sin eventos el ${fmtDate(iso)}.</div>`; return; }
+  cont.innerHTML=`<h3 style="font-size:15px;margin-bottom:8px;">${fmtLong(parseISO(iso))}</h3>`+
+    ev.map(e=>`<div class="piece-row"><div class="pinfo"><b>${esc(e.label)}</b><br><small style="color:#666">${e.detail}</small></div><span class="risk-dot" style="background:${e.color};width:14px;height:14px;"></span></div>`).join('');
+}
+
+/* ============================================================
+   MÉTRICAS — datos
+============================================================ */
+async function saveCampaigns(){ await stSet('campaigns',campaigns); }
+async function savePieces(){ await stSet('pieces',pieces); }
+async function saveClimate(){ /* placeholder override abajo */ }
+
+function piecePcts(pi){
+  const pub=+pi.publico||0, alc=+pi.alcance||0, inter=+pi.inter||0;
+  const pctAlc = pub>0? Math.round(alc/pub*100):0;
+  const pctEng = alc>0? Math.round(inter/alc*100):0;
+  return {pctAlc,pctEng};
+}
+function campPieces(campId){ return pieces.filter(p=>p.campId===campId); }
+function campAverages(campId){
+  const ps=campPieces(campId);
+  if(!ps.length) return {alc:0,eng:0,n:0};
+  let sa=0,se=0;
+  ps.forEach(p=>{ const x=piecePcts(p); sa+=x.pctAlc; se+=x.pctEng; });
+  return {alc:Math.round(sa/ps.length),eng:Math.round(se/ps.length),n:ps.length};
+}
+
+function renderMetricas(){ renderResumen(); }
+
+/* --- CAMPAÑAS Y PIEZAS --- */
+function renderCampanas(){
+  const cont=document.getElementById('campList');
+  // ranking por engagement promedio (desc)
+  const ranked=campaigns.slice().sort((a,b)=>campAverages(b.id).eng-campAverages(a.id).eng);
+  const loose=pieces.filter(p=>!p.campId);
+
+  let html='';
+  if(!ranked.length && !loose.length){
+    cont.innerHTML=`<div class="empty">Aún no hay campañas ni piezas. Crea una pieza suelta o una campaña para empezar.</div>`;
+    return;
+  }
+  ranked.forEach(c=>{
+    const avg=campAverages(c.id);
+    html+=campBlock(c,avg);
+  });
+  if(loose.length){
+    html+=`<div class="camp" style="border-style:dashed;">
+      <div class="camp-top"><div><div class="camp-name">Sin campaña · piezas sueltas</div>
+      <div class="camp-meta">${loose.length} pieza(s) sin campaña asociada</div></div></div>
+      ${piecesTable(loose)}</div>`;
+  }
+  cont.innerHTML=html;
+}
+function campBlock(c,avg){
+  const chips=resultChips(c);
+  return `<div class="camp">
+    <div class="camp-top">
+      <div>
+        <div class="camp-name">${esc(c.nombre)}</div>
+        <div class="camp-meta">${esc(c.pais)}${c.objetivo?' · '+esc(c.objetivo):''} · ${avg.n} pieza(s)</div>
+        ${chips?`<div class="chips">${chips}</div>`:''}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn small orange" onclick="openPieceModal(null,'${c.id}')">+ Pieza</button>
+        <button class="btn small ghost" onclick="openCampaignModal('${c.id}')">✎</button>
+        <button class="btn small danger" onclick="deleteCampaign('${c.id}')">🗑</button>
+      </div>
+    </div>
+    <div class="minibar-wrap"><span style="min-width:90px">Alcance ${avg.alc}%</span><div class="minibar"><i style="width:${avg.alc}%;background:#2d506e"></i></div></div>
+    <div class="minibar-wrap"><span style="min-width:90px">Engagement ${avg.eng}%</span><div class="minibar"><i style="width:${avg.eng}%;background:#e48120"></i></div></div>
+    ${piecesTable(campPieces(c.id))}
+  </div>`;
+}
+function resultChips(c){
+  const chips=[];
+  if(c.sat!=null&&c.sat!=='') chips.push(`<span class="chip" style="background:#566b33">Satisf. ${c.sat}/10</span>`);
+  if(c.comp!=null&&c.comp!=='') chips.push(`<span class="chip" style="background:#2d506e">Compr. ${c.comp}%</span>`);
+  if(c.cump!=null&&c.cump!=='') chips.push(`<span class="chip" style="background:#e48120">Cumpl. ${c.cump}%</span>`);
+  if(c.part!=null&&c.part!=='') chips.push(`<span class="chip" style="background:#7e004a">Partic. ${c.part}%</span>`);
+  return chips.join('');
+}
+function piecesTable(list){
+  if(!list.length) return `<div class="empty" style="padding:8px 4px">Sin piezas.</div>`;
+  return `<div style="margin-top:10px">`+list.map(p=>{
+    const x=piecePcts(p);
+    return `<div class="piece-row">
+      <div class="pinfo"><b>${esc(p.nombre)}</b><br><small style="color:#666">${esc(p.canal)} · ${esc(p.pais)} · ${fmtDate(p.fecha)}</small></div>
+      <div style="text-align:right;font-size:12px;min-width:170px">
+        Alcance <b>${x.pctAlc}%</b> · Engag. <b>${x.pctEng}%</b><br>
+        <button class="btn small ghost" onclick="openPieceModal('${p.id}')">✎</button>
+        <button class="btn small danger" onclick="deletePiece('${p.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('')+`</div>`;
+}
+
+/* MODAL CAMPAÑA */
+function fillProjectDropdown(selId){
+  const sel=document.getElementById(selId);
+  sel.innerHTML=`<option value="">— Escribir manualmente —</option>`+
+    projects.map(p=>`<option value="${p.id}">${esc(p.nombre)} · ${esc(p.cliente)}</option>`).join('');
+}
+function openCampaignModal(id){
+  fillProjectDropdown('cmFromProj');
+  const c=id?campaigns.find(x=>x.id===id):null;
+  document.getElementById('campaignModalTitle').textContent=c?'Editar campaña':'Nueva campaña';
+  document.getElementById('cmId').value=c?c.id:'';
+  document.getElementById('cmFromProj').value='';
+  document.getElementById('cmNombre').value=c?c.nombre:'';
+  document.getElementById('cmPais').value=c?c.pais:'Regional';
+  document.getElementById('cmObjetivo').value=c?(c.objetivo||''):'';
+  document.getElementById('cmSat').value=c&&c.sat!=null?c.sat:'';
+  document.getElementById('cmComp').value=c&&c.comp!=null?c.comp:'';
+  document.getElementById('cmCump').value=c&&c.cump!=null?c.cump:'';
+  document.getElementById('cmPart').value=c&&c.part!=null?c.part:'';
+  document.getElementById('campaignModal').classList.add('open');
+}
+function applyProjToCampaign(){
+  const pid=document.getElementById('cmFromProj').value;
+  if(!pid) return;
+  const p=projects.find(x=>x.id===pid); if(!p) return;
+  document.getElementById('cmNombre').value=p.nombre;
+  // país: proyectos usan Perú/Colombia/Ecuador; válido en el select
+  if(['Perú','Colombia','Ecuador'].includes(p.pais)) document.getElementById('cmPais').value=p.pais;
+}
+async function saveCampaign(){
+  const nombre=document.getElementById('cmNombre').value.trim();
+  if(!nombre){ alert('El nombre de la campaña es obligatorio.'); return; }
+  const id=document.getElementById('cmId').value;
+  const numOrNull=v=>v.trim()===''?null:+v;
+  const data={
+    id:id||uid(), nombre,
+    pais:document.getElementById('cmPais').value,
+    objetivo:document.getElementById('cmObjetivo').value.trim(),
+    sat:numOrNull(document.getElementById('cmSat').value),
+    comp:numOrNull(document.getElementById('cmComp').value),
+    cump:numOrNull(document.getElementById('cmCump').value),
+    part:numOrNull(document.getElementById('cmPart').value)
+  };
+  const ex=id?campaigns.find(x=>x.id===id):null;
+  if(ex) Object.assign(ex,data); else campaigns.push(data);
+  await saveCampaigns();
+  closeModal('campaignModal');
+  renderCampanas();
+}
+async function deleteCampaign(id){
+  if(!confirm('¿Borrar la campaña? Sus piezas quedarán como sueltas (sin campaña).')) return;
+  campaigns=campaigns.filter(c=>c.id!==id);
+  pieces.forEach(p=>{ if(p.campId===id) p.campId=''; });
+  await saveCampaigns(); await savePieces();
+  renderCampanas();
+}
+
+/* MODAL PIEZA */
+function fillCampaignDropdown(){
+  const sel=document.getElementById('piCamp');
+  sel.innerHTML=`<option value="">Sin campaña (pieza suelta)</option>`+
+    campaigns.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+}
+function openPieceModal(id,presetCamp){
+  fillProjectDropdown('piFromProj');
+  fillCampaignDropdown();
+  const p=id?pieces.find(x=>x.id===id):null;
+  document.getElementById('pieceModalTitle').textContent=p?'Editar pieza':'Nueva pieza';
+  document.getElementById('piId').value=p?p.id:'';
+  document.getElementById('piFromProj').value='';
+  document.getElementById('piCamp').value=p?(p.campId||''):(presetCamp||'');
+  document.getElementById('piNombre').value=p?p.nombre:'';
+  document.getElementById('piCanal').value=p?p.canal:'Correo';
+  document.getElementById('piPais').value=p?p.pais:'Regional';
+  document.getElementById('piFecha').value=p?(p.fecha||todayISO()):todayISO();
+  document.getElementById('piPublico').value=p?p.publico:'';
+  document.getElementById('piAlcance').value=p?p.alcance:'';
+  document.getElementById('piInter').value=p?(p.inter||''):'';
+  document.getElementById('pieceModal').classList.add('open');
+}
+function applyProjToPiece(){
+  const pid=document.getElementById('piFromProj').value;
+  if(!pid) return;
+  const p=projects.find(x=>x.id===pid); if(!p) return;
+  document.getElementById('piNombre').value=p.nombre;
+  if(['Perú','Colombia','Ecuador'].includes(p.pais)) document.getElementById('piPais').value=p.pais;
+}
+async function savePiece(){
+  const nombre=document.getElementById('piNombre').value.trim();
+  const publico=document.getElementById('piPublico').value;
+  const alcance=document.getElementById('piAlcance').value;
+  if(!nombre){ alert('El nombre de la pieza es obligatorio.'); return; }
+  if(publico===''||alcance===''){ alert('Público objetivo y alcance real son obligatorios.'); return; }
+  const id=document.getElementById('piId').value;
+  const data={
+    id:id||uid(),
+    campId:document.getElementById('piCamp').value,
+    nombre,
+    canal:document.getElementById('piCanal').value,
+    pais:document.getElementById('piPais').value,
+    fecha:document.getElementById('piFecha').value,
+    publico:+publico, alcance:+alcance,
+    inter:document.getElementById('piInter').value===''?0:+document.getElementById('piInter').value
+  };
+  const ex=id?pieces.find(x=>x.id===id):null;
+  if(ex) Object.assign(ex,data); else pieces.push(data);
+  await savePieces();
+  closeModal('pieceModal');
+  renderCampanas();
+}
+async function deletePiece(id){
+  if(!confirm('¿Borrar esta pieza?')) return;
+  pieces=pieces.filter(p=>p.id!==id);
+  await savePieces();
+  renderCampanas();
+}
+
+/* ============================================================
+   MÉTRICAS — RESUMEN
+============================================================ */
+let metCharts={};
+function destroyMet(k){ if(metCharts[k]){ metCharts[k].destroy(); delete metCharts[k]; } }
+function monthOf(iso){ return iso? iso.slice(0,7):''; }
+function lastNMonths(n){
+  const arr=[]; const base=new Date();
+  for(let i=n-1;i>=0;i--){ const d=new Date(base.getFullYear(),base.getMonth()-i,1); arr.push(d.toISOString().slice(0,7)); }
+  return arr;
+}
+function renderResumen(){
+  const fp=document.getElementById('resPais').value;
+  const scoped = pieces.filter(p=>!fp||p.pais===fp);
+
+  const months=lastNMonths(6);
+  const thisMonth=months[months.length-1];
+  const prevMonth=months[months.length-2];
+
+  function avgFor(list){
+    if(!list.length) return {alc:0,eng:0};
+    let sa=0,se=0; list.forEach(p=>{ const x=piecePcts(p); sa+=x.pctAlc; se+=x.pctEng; });
+    return {alc:Math.round(sa/list.length),eng:Math.round(se/list.length)};
+  }
+  const cur=scoped.filter(p=>monthOf(p.fecha)===thisMonth);
+  const prev=scoped.filter(p=>monthOf(p.fecha)===prevMonth);
+  const aCur=avgFor(cur), aPrev=avgFor(prev);
+  const overall=avgFor(scoped);
+
+  document.getElementById('resAlcance').textContent=overall.alc+'%';
+  document.getElementById('resEng').textContent=overall.eng+'%';
+  document.getElementById('resPiezas').textContent=cur.length;
+  document.getElementById('resAlcanceVar').innerHTML=varTag(aCur.alc,aPrev.alc);
+  document.getElementById('resEngVar').innerHTML=varTag(aCur.eng,aPrev.eng);
+  document.getElementById('resPiezasVar').innerHTML=varTag(cur.length,prev.length);
+
+  // Clima / eNPS (último periodo disponible, filtrado por país si aplica)
+  const climScoped=climate.filter(c=>!fp||c.pais===fp||(fp&&c.pais==='Regional'));
+  const climSorted=climScoped.slice().sort((a,b)=>a.mes<b.mes?1:-1);
+  if(climSorted.length){
+    document.getElementById('resClima').textContent=climSorted[0].val;
+    const prevClim=climSorted[1];
+    document.getElementById('resClimaVar').innerHTML=prevClim?varTag(climSorted[0].val,prevClim.val,true):'';
+  } else { document.getElementById('resClima').textContent='—'; document.getElementById('resClimaVar').innerHTML=''; }
+
+  // Tendencia mensual (líneas)
+  const alcSerie=months.map(m=>avgFor(scoped.filter(p=>monthOf(p.fecha)===m)).alc);
+  const engSerie=months.map(m=>avgFor(scoped.filter(p=>monthOf(p.fecha)===m)).eng);
+  destroyMet('tend');
+  metCharts.tend=new Chart(document.getElementById('chTend'),{type:'line',
+    data:{labels:months.map(monthLabel),datasets:[
+      {label:'Alcance %',data:alcSerie,borderColor:'#2d506e',backgroundColor:'#2d506e',tension:.3},
+      {label:'Engagement %',data:engSerie,borderColor:'#e48120',backgroundColor:'#e48120',tension:.3}
+    ]},options:baseOpts(true)});
+
+  // Engagement por canal (barras)
+  const canales=['Correo','Intranet','Pantallas','WhatsApp','App','Red social interna'];
+  const canalEng=canales.map(c=>{ const l=scoped.filter(p=>p.canal===c); return avgFor(l).eng; });
+  destroyMet('canal');
+  metCharts.canal=new Chart(document.getElementById('chCanal'),{type:'bar',
+    data:{labels:canales,datasets:[{label:'Engagement %',data:canalEng,backgroundColor:'#566b33'}]},
+    options:baseOpts(false)});
+
+  // Comparativo por país (último mes) — usa TODAS las piezas (ignora filtro país para comparar)
+  const paises=['Regional','Perú','Colombia','Ecuador'];
+  const curAll=pieces.filter(p=>monthOf(p.fecha)===thisMonth);
+  const paisEng=paises.map(pa=>avgFor(curAll.filter(p=>p.pais===pa)).eng);
+  const paisAlc=paises.map(pa=>avgFor(curAll.filter(p=>p.pais===pa)).alc);
+  destroyMet('paisMet');
+  metCharts.paisMet=new Chart(document.getElementById('chPaisMet'),{type:'bar',
+    data:{labels:paises,datasets:[
+      {label:'Alcance %',data:paisAlc,backgroundColor:'#2d506e'},
+      {label:'Engagement %',data:paisEng,backgroundColor:'#e48120'}
+    ]},options:baseOpts(true)});
+
+  // Resultado de campañas (barras agrupadas)
+  renderResultadoChart();
+}
+function varTag(cur,prev,raw){
+  if(prev===0||prev===undefined||prev===null){ return ''; }
+  const diff = raw? (cur-prev) : (cur-prev);
+  if(diff===0) return '';
+  const arrow = diff>0?'▲':'▼';
+  const cls = diff>0?'var-up':'var-down';
+  const val = raw? Math.abs(diff) : Math.abs(diff);
+  return ` <span class="${cls}">${arrow} ${val}${raw?'':' pts'}</span>`;
+}
+function renderResultadoChart(){
+  const withRes=campaigns.filter(c=>c.sat!=null||c.comp!=null||c.cump!=null||c.part!=null);
+  const helper=document.getElementById('resultadoHelper');
+  destroyMet('resultado');
+  if(!withRes.length){
+    document.getElementById('chResultado').style.display='none';
+    helper.innerHTML=`<div class="helper-msg">Aún no hay métricas de resultado cargadas. Edita una campaña y registra los datos de la encuesta post-campaña (satisfacción, comprensión, cumplimiento, participación).</div>`;
+    return;
+  }
+  document.getElementById('chResultado').style.display='';
+  helper.innerHTML='';
+  metCharts.resultado=new Chart(document.getElementById('chResultado'),{type:'bar',
+    data:{labels:withRes.map(c=>c.nombre),datasets:[
+      {label:'Satisfacción ×10',data:withRes.map(c=>c.sat!=null?c.sat*10:null),backgroundColor:'#566b33'},
+      {label:'Comprensión %',data:withRes.map(c=>c.comp!=null?c.comp:null),backgroundColor:'#2d506e'},
+      {label:'Cumplimiento %',data:withRes.map(c=>c.cump!=null?c.cump:null),backgroundColor:'#e48120'},
+      {label:'Participación %',data:withRes.map(c=>c.part!=null?c.part:null),backgroundColor:'#7e004a'}
+    ]},options:baseOpts(true)});
+}
+
+/* ============================================================
+   CLIMA (eNPS)
+============================================================ */
+saveClimate = async function(){
+  const mes=document.getElementById('climMes').value;
+  const val=document.getElementById('climVal').value;
+  if(!mes||val===''){ alert('Periodo y eNPS son obligatorios.'); return; }
+  const id=document.getElementById('climId').value;
+  const data={ id:id||uid(), mes, pais:document.getElementById('climPais').value, val:+val, nota:document.getElementById('climNota').value.trim() };
+  const ex=id?climate.find(x=>x.id===id):null;
+  if(ex) Object.assign(ex,data); else climate.push(data);
+  await stSet('climate',climate);
+  closeModal('climateModal');
+  renderClima();
+};
+function openClimateModal(id){
+  const c=id?climate.find(x=>x.id===id):null;
+  document.getElementById('climId').value=c?c.id:'';
+  document.getElementById('climMes').value=c?c.mes:new Date().toISOString().slice(0,7);
+  document.getElementById('climPais').value=c?c.pais:'Regional';
+  document.getElementById('climVal').value=c?c.val:'';
+  document.getElementById('climNota').value=c?(c.nota||''):'';
+  document.getElementById('climateModal').classList.add('open');
+}
+async function deleteClimate(id){
+  if(!confirm('¿Borrar este registro de eNPS?')) return;
+  climate=climate.filter(c=>c.id!==id);
+  await stSet('climate',climate);
+  renderClima();
+}
+function renderClima(){
+  const sorted=climate.slice().sort((a,b)=> a.mes<b.mes?1:(a.mes>b.mes?-1:0));
+  document.getElementById('climaTbody').innerHTML = sorted.length? sorted.map(c=>{
+    const color = c.val>=30?'var(--verde)':(c.val>=0?'var(--naranja)':'var(--vino)');
+    return `<tr>
+      <td>${esc(monthLabel(c.mes))}</td>
+      <td>${esc(c.pais)}</td>
+      <td><span class="badge" style="background:${color}">${c.val}</span></td>
+      <td>${esc(c.nota||'—')}</td>
+      <td style="white-space:nowrap">
+        <button class="btn small ghost" onclick="openClimateModal('${c.id}')">✎</button>
+        <button class="btn small danger" onclick="deleteClimate('${c.id}')">🗑</button>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="5" class="empty">Sin registros de eNPS.</td></tr>`;
+
+  // Tendencia (por periodo, promediando países si hay varios)
+  const byMonth={};
+  climate.forEach(c=>{ (byMonth[c.mes]=byMonth[c.mes]||[]).push(c.val); });
+  const months=Object.keys(byMonth).sort();
+  const serie=months.map(m=>Math.round(byMonth[m].reduce((a,b)=>a+b,0)/byMonth[m].length));
+  destroyMet('clima');
+  metCharts.clima=new Chart(document.getElementById('chClima'),{type:'line',
+    data:{labels:months.map(monthLabel),datasets:[{label:'eNPS',data:serie,borderColor:'#7e004a',backgroundColor:'#7e004a',tension:.3}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:{min:-100,max:100}},plugins:{legend:{display:false}}}});
+}
+
+/* ============================================================
+   MODALES: cerrar al clic fuera
+============================================================ */
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-bg').forEach(bg=>{
+  bg.addEventListener('click',function(e){ if(e.target===bg) bg.classList.remove('open'); });
+});
+
+/* ============================================================
+   CARGA INICIAL
+============================================================ */
+async function init(){
+  projects = (await stGet('projects'))||[];
+  campaigns = (await stGet('campaigns'))||[];
+  pieces = (await stGet('pieces'))||[];
+  climate = (await stGet('climate'))||[];
+  dailyChecks = (await stGet(DAILY_KEY))||{};
+  weeklyChecks = (await stGet(WEEKLY_KEY))||{};
+  migrateProjects();
+  calInit();
+  renderChecklist();
+}
+init();
+</script>
+</body>
+</html>
